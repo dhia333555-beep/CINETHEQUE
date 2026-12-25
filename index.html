@@ -84,7 +84,7 @@ b.ses=arr0(m.ses).filter(s=>s&&/^\d{4}-\d\d-\d\d$/.test(s.d)).map(s=>({d:s.d,r:s
 TMFIX(b,m);b.ex=m.ex&&m.ex.v!==''&&m.ex.v!=null&&!isNaN(+m.ex.v)?{v:+m.ex.v,src:String(m.ex.src||'Unknown'),date:String(m.ex.date||'')}:null;return b}
 const D=()=>({movies:[],cols:[],pref:{theme:'dark',lang:'en',size:150,rm:false},v:{w:{q:'',sort:'wd',view:'grid',fl:[]},l:{q:'',sort:'pr',view:'grid',fl:[]}},yr:new Date().getFullYear()});
 let S=D(),saved=true,tm;
-try{const j=JSON.parse(localStorage.getItem(K)),d=D();if(j&&typeof j=='object'){S={...d,...j,pref:{...d.pref,...j.pref},v:{w:{...d.v.w,...(j.v||{}).w},l:{...d.v.l,...(j.v||{}).l}}};S.movies=arr0(S.movies).map(fix);S.cols=arr0(S.cols).map(c=>({...c,ids:arr(c.ids),rules:Array.isArray(c.rules)?c.rules:null}))}}catch(e){S=D()}
+try{const j=JSON.parse(localStorage.getItem(K)),d=D();if(j&&typeof j=='object'){S={...d,...j,pref:{...d.pref,...j.pref},v:{w:{...d.v.w,...(j.v||{}).w},l:{...d.v.l,...(j.v||{}).l}}};S.movies=arr0(S.movies).map(fix);S.cols=arr0(S.cols).map(c=>({...c,ids:arr(c.ids),rules:Array.isArray(c.rules)?c.rules:null}))}}catch(e){S=D();U.loadErr=1;try{const raw=localStorage.getItem(K);if(raw)localStorage.setItem(K+'.rescue',raw)}catch(_){}}
 try{localStorage.setItem(K+'t','1');localStorage.removeItem(K+'t')}catch(e){saved=false}['w','l'].forEach(k=>{S.v[k].fl=[];S.v[k].q=''});
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){saved=false}},t=k=>S.pref.lang=='ar'&&AR[k]||k,
 byId=id=>S.movies.find(m=>m.id==id),colById=id=>S.cols.find(c=>c.id==id),W=()=>S.movies.filter(m=>m.st=='w'),
@@ -112,7 +112,8 @@ selbar=k=>`<div class=sb><span><b id=sc>${U.sel.size}</b> selected</span><button
 const pt=s=>{s=String(s).trim();const m=s.match(/^(.*?)(?:\s*\((\d{4})\)|\s*[,;]\s*(\d{4}))$/),c=x=>x.replace(/^["'\s]+|["',;\s]+$/g,'');return m&&m[1]?{t:c(m[1]),y:+(m[2]||m[3])}:{t:c(s),y:null}};
 function saveQa(d){const k=d.get('k'),{t,y}=pt(d.get('t'));if(!t)return;const n={...blank(),t,y,id:uid(),st:k=='l'?'l':'w',at:Date.now()};n.ses=n.st=='w'?[{d:today(),r:null,n:''}]:[];const dp=S.movies.find(x=>key(x)==key(n));if(dp){U.open=dp.id;render();return toast('Already in your archive — opened it')}S.movies.push(n);save();render();$('#qa [name=t]').focus();toast('Added “'+t+'”',()=>{S.movies=S.movies.filter(x=>x!=n);save();render()})}
 /*TMBEGIN*/
-const okp=x=>/^\/[\w-]+\.(jpe?g|png)$/i.test(x)?x:'',sleep=n=>new Promise(z=>setTimeout(z,n)),clean=v=>String(v||'').trim().replace(/^bearer\s+/i,''),tmc=new Map(),TM=()=>S.tmdb||(S.tmdb={token:'',img:null,ok:null,at:''});
+function okp(x){return/^\/[\w-]+\.(jpe?g|png)$/i.test(x)?x:''}
+const sleep=n=>new Promise(z=>setTimeout(z,n)),clean=v=>String(v||'').trim().replace(/^bearer\s+/i,''),tmc=new Map(),TM=()=>S.tmdb||(S.tmdb={token:'',img:null,ok:null,at:''});
 function TMFIX(b,m){b.rel=/^\d{4}-\d\d-\d\d$/.test(m.rel)?m.rel:'';b.tl=String(m.tl||'').slice(0,300);b.cast=arr(m.cast);b.kw=arr(m.kw);b.vc=+m.vc>0?+m.vc:null;b.pu=okp(String(m.pu||''));b.bd=okp(String(m.bd||''));b.tm=m.tm&&+m.tm.id>0?{id:+m.tm.id,at:String(m.tm.at||''),f:arr(m.tm.f)}:null}
 async function tmGet(path){const c=TM();if(!c.token)throw new Error('Add your TMDB token in Settings first');if(tmc.has(path))return tmc.get(path);let err;
 for(let i=0;i<3;i++){const ac=new AbortController(),to=setTimeout(()=>ac.abort(),12000);
@@ -244,7 +245,7 @@ return (r.length?each(r,m=>{const cs=mem.filter(([,s])=>s.has(m.id)).map(([n])=>
 searchPage=()=>`<h1 class=pt>${t('Search')}</h1><div class=tb><input class=q id=gq type=search autofocus placeholder="Title, original title, director, tag…" value="${esc(U.gq)}" data-i=gq aria-label=Search></div><div id=gres>${gres()}</div><h2 class=sh>Discover</h2><p class=mu>Popular, top-rated and new releases from TMDB are not built yet. Films already in your archive are labelled above, so you never add one twice.</p>`;
 const csvx=()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';return ['title,original_title,year,status,personal_rating,last_watched,sessions,runtime,genres,countries,director,language,external_rating,external_source,external_date,favorite,tags,priority',...S.movies.map(m=>[m.t,m.o,m.y,m.st=='w'?'watched':'watchlist',rate(m),wd(m),m.ses.length,m.rt,m.g.join('; '),m.c.join('; '),m.d,m.l,m.ex&&m.ex.v,m.ex&&m.ex.src,m.ex&&m.ex.date,m.fav?'yes':'',m.tags.join('; '),m.pr].map(q).join(','))].join('\n')};
 function settings(){const p=S.pref,seg=(k,o)=>each(o,([v,l])=>`<button class="${p[k]==v?'pm':''}" data-a=${k} data-x=${v}>${l}</button>`);
-return `<h1 class=pt>${t('Settings')}</h1>${saved?'':'<p class=er>Browser storage is unavailable here, so changes live only in this tab. Export a backup before leaving.</p>'}
+return `<h1 class=pt>${t('Settings')}</h1><p class=mu>Version 1.1</p>${saved?'':'<p class=er>Browser storage is unavailable here, so changes live only in this tab. Export a backup before leaving.</p>'}
 <h2 class=sh>${t('Appearance')}</h2><div class=ab>${seg('theme',[['dark','Dark'],['light','Light'],['system','System']])}</div><label class=rg>Poster size <input type=range min=100 max=220 value=${p.size} data-i=sz></label><label class=ck><input type=checkbox data-i=rm ${p.rm?'checked':''}> Reduce motion</label>
 <h2 class=sh>${t('Language')}</h2><div class=ab>${seg('lang',[['en','English'],['ar','العربية']])}</div>
 <h2 class=sh>Metadata (TMDB)</h2>${tmPanel()}<p class=mu hidden>Live search, posters and cast come from TMDB, but its token must stay server-side, and a hosted single page can’t call outside services. This build therefore runs in manual-entry mode and never shows invented data. To enable lookup in your own deployment: create a TMDB read-access token, keep it as a secret (for example TMDB_READ_TOKEN) inside a small server function that proxies /search/movie and /movie/{id}, and call that endpoint from the app. Never place the token in frontend code.</p>
@@ -334,5 +335,6 @@ mo=U.mt?mtH():U.fm?formH():U.mw?mwH():U.cb?cbH():U.bk?bkH():U.open?detail(byId(U
 $('#app').innerHTML=navH()+`<main><div class=mtop><a class=mlg href=#home>Cinéthèque</a><span><a href=#search aria-label=Search>⌕</a><a href=#settings aria-label=Settings>⚙</a></span></div>${pg}</main>`+mo;document.body.classList.toggle('mo',!!mo);const q=$('.md');if(q&&sc)q.scrollTop=sc;const af=$('.md [autofocus]');if(af)af.focus()}
 onhashchange=()=>{const r=location.hash.slice(1);U.r=NAV.some(n=>n[0]==r)?r:'home';U.oc=null;U.mt=U.fm=U.mw=U.cb=U.bk=U.open=null;U.cf=null;U.fo=false;U.sel=null;U.lim.w=U.lim.l=LIM;render();scrollTo(0,0);if(U.r=='search')$('#gq').focus()};
 onhashchange();
+if(U.loadErr)toast('Saved data could not be read. A rescue copy was kept.');
 if(typeof navigator!='undefined'&&navigator.serviceWorker&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>
